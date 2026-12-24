@@ -1,0 +1,3 @@
+# 提示词文件路径（相对于 backend/ 根目录）
+main_prompt: app/prompt/main_prompt.txt
+rag_summary_prompt: app/prompt/rag_summarize.txt
