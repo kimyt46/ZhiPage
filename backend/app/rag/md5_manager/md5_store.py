@@ -1,7 +1,7 @@
 """按用户存放上传文件的 MD5 记录（每行一条 JSON），用于上传去重与按文件名删除。"""
 import json
-import os
 from datetime import datetime
+from pathlib import Path
 
 import aiofiles
 
@@ -13,16 +13,16 @@ MD5_FILENAME = "md5_hex_store.txt"
 
 class MD5Store:
     def __init__(self):
-        self.base_dir = os.path.dirname(get_abstract_path(chroma_config["md5_hex_store"]))
+        self.base_dir = Path(get_abstract_path(chroma_config["md5_hex_store"])).parent
 
-    def _md5_path(self, user_id: str = None) -> str:
+    def _md5_path(self, user_id: str = None) -> Path:
         """用户目录 data/md5_hex_store/user_md5/{user_id}/，未传 user_id 用 public_md5。"""
-        sub = os.path.join("user_md5", user_id) if user_id else "public_md5"
-        return os.path.join(self.base_dir, sub, MD5_FILENAME)
+        sub = Path("user_md5") / user_id if user_id else Path("public_md5")
+        return self.base_dir / sub / MD5_FILENAME
 
     async def _read_records(self, user_id: str = None) -> list[dict]:
         path = self._md5_path(user_id)
-        if not os.path.exists(path):
+        if not path.exists():
             return []
         records = []
         async with aiofiles.open(path, "r", encoding="utf-8") as f:
@@ -36,14 +36,14 @@ class MD5Store:
                     records.append({"md5": line, "filename": None, "original_filename": None, "upload_time": None})
         return records
 
-    async def _write_records(self, path: str, records: list[dict]) -> None:
+    async def _write_records(self, path: Path, records: list[dict]) -> None:
         if not records:
-            if os.path.exists(path):
-                os.remove(path)
-            folder = os.path.dirname(path)
-            if os.path.isdir(folder):
+            if path.exists():
+                path.unlink()
+            folder = path.parent
+            if folder.is_dir():
                 try:
-                    os.rmdir(folder)
+                    folder.rmdir()
                 except OSError:
                     pass
             return
@@ -57,7 +57,7 @@ class MD5Store:
     async def save_md5_hex(self, md5: str, filename: str = None, original_filename: str = None,
                            user_id: str = None) -> None:
         path = self._md5_path(user_id)
-        os.makedirs(os.path.dirname(path), exist_ok=True)
+        path.parent.mkdir(parents=True, exist_ok=True)
         record = {
             "md5": md5,
             "filename": filename,
@@ -69,12 +69,12 @@ class MD5Store:
 
     async def delete_user_md5(self, user_id: str) -> None:
         path = self._md5_path(user_id)
-        if os.path.exists(path):
-            os.remove(path)
-        folder = os.path.dirname(path)
-        if os.path.isdir(folder):
+        if path.exists():
+            path.unlink()
+        folder = path.parent
+        if folder.is_dir():
             try:
-                os.rmdir(folder)
+                folder.rmdir()
             except OSError:
                 pass
 
