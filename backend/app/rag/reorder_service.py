@@ -1,5 +1,6 @@
 """重排序服务：启动时检查/下载 bge-reranker-v2-m3，首次使用时懒加载 CrossEncoder。"""
 import os
+from pathlib import Path
 
 import torch
 from dotenv import load_dotenv
@@ -17,7 +18,7 @@ MODELSCOPE_MODEL_NAME = "BAAI/bge-reranker-v2-m3"
 
 def find_model_path(base_path: str) -> str:
     """模型目录可能被 snapshot_download 多套一层，向下找到真正含 config.json 的目录。"""
-    if os.path.exists(os.path.join(base_path, "config.json")):
+    if (Path(base_path) / "config.json").exists():
         return base_path
     for root, _, files in os.walk(base_path):
         if "config.json" in files:
@@ -29,7 +30,7 @@ def check_and_download_reranker_model() -> None:
     """FastAPI 启动时调用：本地没有就从 ModelScope 下载。"""
     local_path = os.getenv("RERANKER_MODEL_PATH", DEFAULT_MODEL_PATH)
     try:
-        if os.path.isdir(local_path):
+        if Path(local_path).is_dir():
             logger.info(f"✅ 检测到本地重排序模型：{local_path}")
             return
         logger.warning(f"⚠️  本地模型未找到：{local_path}，开始从魔搭社区下载：{MODELSCOPE_MODEL_NAME}")
@@ -73,7 +74,7 @@ class ReorderService:
             pairs = [(query, doc) for doc in documents]
             model = await self._get_model()
             with torch.no_grad():
-                scores = model.predict(pairs, batch_size=1)
+                scores = model.predict(pairs, batch_size=3)
 
             scored = [{"document": doc, "similarity": float(score)} for doc, score in zip(documents, scores)]
             scored.sort(key=lambda item: item["similarity"], reverse=True)

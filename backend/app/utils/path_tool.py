@@ -1,4 +1,4 @@
-import os
+from pathlib import Path
 
 def get_project_root() -> str:
     """
@@ -6,10 +6,8 @@ def get_project_root() -> str:
     :return: 项目根目录路径
     """
     # 从当前文件所在目录向上两级（app/utils -> app -> backend）
-    current_dir = os.path.dirname(os.path.abspath(__file__))
-    app_dir = os.path.dirname(current_dir)
-    project_root = os.path.dirname(app_dir)
-    return project_root
+    project_root = Path(__file__).resolve().parents[2]
+    return str(project_root)
 
 def get_abstract_path(relative_path: str) -> str:
     """
@@ -17,10 +15,10 @@ def get_abstract_path(relative_path: str) -> str:
     :param relative_path: 相对项目根目录的路径
     :return: 绝对路径
     """
-    project_path = get_project_root()
+    project_path = Path(get_project_root())
     # 确保路径格式正确，处理不同操作系统的路径分隔符
-    abstract_path = os.path.normpath(os.path.join(project_path, relative_path))
-    return abstract_path
+    abstract_path = (project_path / relative_path).resolve()
+    return str(abstract_path)
 
 def get_data_path() -> str:
     """

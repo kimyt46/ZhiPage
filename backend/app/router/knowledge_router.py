@@ -1,4 +1,4 @@
-import os
+from pathlib import Path
 from typing import List
 
 from fastapi import Depends, File, HTTPException, UploadFile
@@ -88,10 +88,10 @@ async def serve_knowledge_image(
         user_id: str = Depends(get_current_user_id),
 ):
     """返回 PDF 中提取的单张原始图片（JWT 鉴权）"""
-    image_path = os.path.join(get_image_storage_dir(user_id, md5), filename)
-    if not os.path.exists(image_path):
+    image_path = Path(get_image_storage_dir(user_id, md5)) / filename
+    if not image_path.exists():
         raise HTTPException(status_code=404, detail="图片不存在")
-    media_type = svc.IMAGE_MIME_TYPES.get(os.path.splitext(filename)[1].lower(), "application/octet-stream")
+    media_type = svc.IMAGE_MIME_TYPES.get(Path(filename).suffix.lower(), "application/octet-stream")
     return FileResponse(image_path, media_type=media_type)
 
 

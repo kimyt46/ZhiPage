@@ -3,8 +3,8 @@
 使用方式：`store = get_vector_store()`（进程内懒加载单例，不再用双检锁）。
 """
 import asyncio
-import os
 import shutil
+from pathlib import Path
 
 from langchain_chroma import Chroma
 
@@ -104,7 +104,7 @@ class VectorStoreService:
             content = all_docs["documents"][i] if i < len(all_docs["documents"]) else ""
             source = metadata.get("source", metadata.get("filename", "unknown"))
             if isinstance(source, str) and "\\" in source:
-                source = os.path.basename(source)
+                source = Path(source).name
             filename = metadata.get("original_filename", source)
 
             if filename not in docs_info:
@@ -129,7 +129,7 @@ class VectorStoreService:
             metadata = all_docs["metadatas"][i] if i < len(all_docs["metadatas"]) else {}
             content = all_docs["documents"][i] if i < len(all_docs["documents"]) else ""
             source = metadata.get("source", metadata.get("filename", ""))
-            source_name = os.path.basename(source) if isinstance(source, str) else str(source)
+            source_name = Path(source).name if isinstance(source, str) else str(source)
             if source_name == filename or metadata.get("original_filename", "") == filename:
                 yield doc_id, content, metadata
 

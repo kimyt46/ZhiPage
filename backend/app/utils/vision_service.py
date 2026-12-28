@@ -1,7 +1,7 @@
 """视觉模型服务：把 PDF 页面截图批量发给视觉模型（OpenAI 兼容协议），返回每页文字描述。"""
 import base64
-import os
 import re
+from pathlib import Path
 
 from langchain_core.messages import HumanMessage
 
@@ -29,7 +29,7 @@ class VisionService:
     def _encode_image(image_path: str) -> tuple[str, str]:
         mime_map = {".png": "image/png", ".jpg": "image/jpeg", ".jpeg": "image/jpeg", ".tiff": "image/tiff",
                     ".tif": "image/tiff", ".bmp": "image/bmp", ".gif": "image/gif", ".webp": "image/webp"}
-        mime = mime_map.get(os.path.splitext(image_path)[1].lower(), "image/png")
+        mime = mime_map.get(Path(image_path).suffix.lower(), "image/png")
         with open(image_path, "rb") as f:
             img_b64 = base64.b64encode(f.read()).decode("utf-8")
         return img_b64, mime
@@ -70,7 +70,7 @@ class VisionService:
                                    existing_texts: list[str]) -> dict[int, str]:
         """批量描述多页：把多张图片以 data URL 形式放进同一条 user 消息发给视觉模型。"""
         for path in image_paths:
-            if not os.path.exists(path):
+            if not Path(path).exists():
                 logger.error(f"【视觉服务·批量】图片文件不存在: {path}")
                 return {page: "" for page in page_numbers}
         try:

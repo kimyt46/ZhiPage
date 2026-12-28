@@ -2,6 +2,7 @@
 import asyncio
 import hashlib
 import os
+from pathlib import Path
 
 import aiofiles
 from langchain_community.document_loaders import (
@@ -16,13 +17,13 @@ from app.utils.path_tool import get_abstract_path
 
 
 def _abs_path(path: str) -> str:
-    return path if os.path.isabs(path) else get_abstract_path(path)
+    return path if Path(path).is_absolute() else get_abstract_path(path)
 
 
 async def get_file_md5_hex(file_path: str) -> str:
     """异步计算文件 MD5（分块读取）。"""
     abs_path = _abs_path(file_path)
-    if not os.path.isfile(abs_path):
+    if not Path(abs_path).is_file():
         logger.error(f"【md5计算】文件不存在或不是文件: {abs_path}")
         return ""
     md5 = hashlib.md5()
@@ -39,11 +40,11 @@ async def get_file_md5_hex(file_path: str) -> str:
 async def listdir_allowed_type(path: str, allowed_types: tuple[str]) -> tuple:
     """列出目录下指定扩展名的文件路径。"""
     abs_path = _abs_path(path)
-    if not os.path.isdir(abs_path):
+    if not Path(abs_path).is_dir():
         logger.error(f"【文件列表】目录不存在或不是目录: {abs_path}")
         return ()
     files = await asyncio.to_thread(os.listdir, abs_path)
-    return tuple(os.path.join(abs_path, f) for f in files if f.endswith(allowed_types))
+    return tuple(str(Path(abs_path) / f) for f in files if f.endswith(allowed_types))
 
 
 async def txt_loader(file_path: str) -> list[Document]:

@@ -1,13 +1,14 @@
 import logging
 import os
 from datetime import datetime
+from pathlib import Path
 import sys
 
 # 获取项目根目录
-project_path = os.path.abspath(os.path.join(os.path.dirname(__file__), '../..'))
+project_path = Path(__file__).resolve().parents[2]
 
 # 如果没有logs文件夹，则创建
-logs_dir = os.path.join(project_path, 'logs')
+logs_dir = project_path / 'logs'
 os.makedirs(logs_dir, exist_ok=True)
 
 # 日志模式
@@ -41,10 +42,10 @@ def get_logger(
         log_file = f"{name}_{datetime.now().strftime('%Y%m%d')}.log"
     
     # 确保logs目录存在
-    logs_dir = os.path.join(project_path, 'logs')
+    logs_dir = project_path / 'logs'
     os.makedirs(logs_dir, exist_ok=True)
     
-    file_handler = logging.FileHandler(os.path.join(logs_dir, log_file), encoding='utf-8')
+    file_handler = logging.FileHandler(logs_dir / log_file, encoding='utf-8')
     file_handler.setLevel(file_level)
     file_handler.setFormatter(DEFAULT_LOGGING_FORMAT)
     logger.addHandler(file_handler)

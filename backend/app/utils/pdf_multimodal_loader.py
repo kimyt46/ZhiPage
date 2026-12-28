@@ -8,6 +8,7 @@
 import asyncio
 import os
 import tempfile
+from pathlib import Path
 
 import fitz
 from langchain_core.documents import Document
@@ -59,8 +60,8 @@ def _dedup_groups(vision: VisionService, pages: list[dict]) -> list[tuple[int, l
 
 
 async def pdf_multimodal_loader(file_path: str, md5: str, user_id: str) -> list[Document]:
-    abs_path = get_abstract_path(file_path) if not os.path.isabs(file_path) else file_path
-    if not os.path.exists(abs_path):
+    abs_path = get_abstract_path(file_path) if not Path(file_path).is_absolute() else file_path
+    if not Path(abs_path).exists():
         logger.error(f"【多模态PDF加载】文件不存在: {abs_path}")
         return []
 
@@ -72,7 +73,7 @@ async def pdf_multimodal_loader(file_path: str, md5: str, user_id: str) -> list[
         logger.error(f"【多模态PDF加载】打开PDF失败: {e}")
         return []
 
-    source_name = os.path.basename(abs_path)
+    source_name = Path(abs_path).name
     matrix = fitz.Matrix(1, 1) if _LOW_RES else fitz.Matrix(2, 2)
     documents: list[Document] = []
     vision_pages: list[dict] = []
@@ -152,7 +153,7 @@ async def pdf_multimodal_loader(file_path: str, md5: str, user_id: str) -> list[
     finally:
         for temp_path in temp_files:
             try:
-                if os.path.exists(temp_path):
+                if Path(temp_path).exists():
                     os.unlink(temp_path)
             except OSError:
                 pass

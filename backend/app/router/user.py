@@ -1,5 +1,6 @@
 import os
 from datetime import datetime
+from pathlib import Path
 
 from fastapi import APIRouter, Depends, File, HTTPException, UploadFile
 from fastapi.responses import FileResponse
@@ -293,7 +294,7 @@ async def logout(credentials: HTTPAuthorizationCredentials = Depends(security)):
 # ─── 头像上传与访问（对应前端 /file/upload/ 与头像 URL）───────────────────
 
 file_router = APIRouter(tags=["file"], prefix="/file")
-_AVATAR_DIR = os.path.join(get_data_path(), "avatars")
+_AVATAR_DIR = Path(get_data_path()) / "avatars"
 _AVATAR_TYPES = {".png": "image/png", ".jpg": "image/jpeg", ".jpeg": "image/jpeg",
                  ".gif": "image/gif", ".webp": "image/webp"}
 
@@ -304,12 +305,12 @@ async def upload_avatar(
     current_user: User = Depends(get_current_user),
 ):
     """保存头像到 data/avatars/{uuid}{ext}，并把访问路径写入 users.avatar。"""
-    ext = os.path.splitext(img.filename or "")[1].lower() or ".png"
+    ext = Path(img.filename or "").suffix.lower() or ".png"
     if ext not in _AVATAR_TYPES:
         raise HTTPException(status_code=400, detail="仅支持 png/jpg/jpeg/gif/webp 图片")
     os.makedirs(_AVATAR_DIR, exist_ok=True)
     filename = f"{current_user.uuid}{ext}"
-    with open(os.path.join(_AVATAR_DIR, filename), "wb") as f:
+    with open(_AVATAR_DIR / filename, "wb") as f:
         f.write(await img.read())
 
     avatar_url = f"/file/avatars/{filename}"
@@ -327,8 +328,8 @@ async def upload_avatar(
 @file_router.get("/avatars/{filename}")
 async def serve_avatar(filename: str):
     """返回头像图片（文件名含用户 uuid，无需鉴权即可 <img> 加载）。"""
-    ext = os.path.splitext(filename)[1].lower()
-    file_path = os.path.join(_AVATAR_DIR, filename)
-    if ext not in _AVATAR_TYPES or not os.path.isfile(file_path):
+    ext = Path(filename).suffix.lower()
+    file_path = _AVATAR_DIR / filename
+    if ext not in _AVATAR_TYPES or not file_path.is_file():
         raise HTTPException(status_code=404, detail="头像不存在")
     return FileResponse(file_path, media_type=_AVATAR_TYPES[ext])

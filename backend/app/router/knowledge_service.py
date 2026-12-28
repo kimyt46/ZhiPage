@@ -10,6 +10,7 @@ import json
 import os
 import tempfile
 import time
+from pathlib import Path
 from typing import AsyncGenerator
 
 import magic
@@ -64,7 +65,7 @@ async def _validate_files(files: list[UploadFile]):
     valid_files, errors, failed = [], [], 0
     for index, (file, content) in enumerate(items, 1):
         file_type = mime.from_buffer(content)
-        ext = os.path.splitext(file.filename)[1].lower()
+        ext = Path(file.filename).suffix.lower()
         reason = None
         if len(content) > MAX_FILE_SIZE:
             reason = "文件大小不能超过20MB"
@@ -91,7 +92,7 @@ async def _process_file(item: dict, user_id: str, total_files: int, stats: dict)
         yield _sse("slicing", file_index=index, total_files=total_files, filename=filename,
                    step="slicing", message=f"正在解析并切片 {filename}...")
 
-        with tempfile.NamedTemporaryFile(delete=False, suffix=os.path.splitext(filename)[1]) as tmp:
+        with tempfile.NamedTemporaryFile(delete=False, suffix=Path(filename).suffix) as tmp:
             tmp.write(item["content"])
             temp_path = tmp.name
 
@@ -128,7 +129,7 @@ async def _process_file(item: dict, user_id: str, total_files: int, stats: dict)
         yield _sse("error", file_index=index, total_files=total_files, filename=filename,
                    step="processing", message=f"文件 {filename} 处理失败", error_message=str(e))
     finally:
-        if temp_path and os.path.exists(temp_path):
+        if temp_path and Path(temp_path).exists():
             try:
                 os.unlink(temp_path)
             except OSError:
@@ -195,17 +196,17 @@ async def get_document_chunks(user_id: str, filename: str) -> dict:
 
 async def get_batch_images(user_id: str, md5: str) -> dict:
     """一次性把某个文档提取的所有图片以 base64 data URL 返回，供前端缓存。"""
-    image_dir = os.path.join(get_data_path(), "extracted_images", user_id, md5)
-    if not os.path.isdir(image_dir):
+    image_dir = Path(get_data_path()) / "extracted_images" / user_id / md5
+    if not image_dir.is_dir():
         return {"md5": md5, "images": {}}
 
     images = {}
     try:
         for filename in sorted(os.listdir(image_dir)):
-            filepath = os.path.join(image_dir, filename)
-            if not os.path.isfile(filepath):
+            filepath = image_dir / filename
+            if not filepath.is_file():
                 continue
-            mime = IMAGE_MIME_TYPES.get(os.path.splitext(filename)[1].lower(), "application/octet-stream")
+            mime = IMAGE_MIME_TYPES.get(Path(filename).suffix.lower(), "application/octet-stream")
             with open(filepath, "rb") as f:
                 b64 = base64.b64encode(f.read()).decode("utf-8")
             images[filename] = f"data:{mime};base64,{b64}"
