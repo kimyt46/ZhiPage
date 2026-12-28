@@ -105,7 +105,7 @@ const router = createRouter({
 // 全局前置守卫
 router.beforeEach((to, from, next) => {
   // 设置页面标题
-  document.title = to.meta.title || '新闻资讯'
+  document.title = to.meta.title || '知页 ZhiPage'
   
   // 直接允许访问所有页面
   next()

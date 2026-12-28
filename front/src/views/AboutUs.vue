@@ -7,9 +7,9 @@
     />
 
     <div class="aboutus-content">
-      <h2 class="project-title">LangChain RAG FastAPI Service</h2>
+      <h2 class="project-title">知页 ZhiPage</h2>
       <p class="project-intro">
-        基于 LangChain+FastAPI+Django的RAG对话服务，为 LLM 应用提供开箱即用的检索增强能力，适配智能问答、企业知识库等场景。
+        知页 ZhiPage 是基于 LangChain + FastAPI + Vue3 的 RAG 智能问答系统，为 LLM 应用提供开箱即用的检索增强能力，适配智能问答、企业知识库等场景。
       </p>
 
       <van-cell-group inset class="info-group">

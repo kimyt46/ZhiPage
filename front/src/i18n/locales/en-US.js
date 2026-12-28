@@ -21,7 +21,7 @@ export default {
     my: 'My'
   },
   home: {
-    title: 'News',
+    title: '知页 ZhiPage',
     more: 'More',
     refresh: 'Refresh',
     loadMore: 'Load More',

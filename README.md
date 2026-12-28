@@ -1,8 +1,6 @@
-# RAG-Notebook（二次开发精简版）
+# 知页 ZhiPage
 
-基于 LangChain + FastAPI + Vue3 的 RAG 智能问答系统：支持知识库上传与多模态 PDF 解析、混合检索（向量 + BM25）+ 重排、带工具调用与思考过程流式展示的 Agent 问答。
-
-> 本项目基于开源项目 [RMA-MUN/LangChain-RAG-FastAPI-Service](https://github.com/RMA-MUN/LangChain-RAG-FastAPI-Service)（MIT）二次开发，在原项目基础上做了架构精简与缺陷修复，见文末「相对上游的改造」。
+知页 ZhiPage 是基于 LangChain + FastAPI + Vue3 的 RAG 智能问答系统：支持知识库上传与多模态 PDF 解析、混合检索（向量 + BM25）+ 重排、带工具调用与思考过程流式展示的 Agent 问答。
 
 ## 功能
 
@@ -88,26 +86,6 @@ cd front
 npm install                 # 或 pnpm install
 npm run dev                 # http://localhost:3000，接口代理到 127.0.0.1:8000
 ```
-
-## 相对上游的改造
-
-**代码精简（后端 Python 约 6978 行 → 约 3270 行，减少约 53%）**
-
-- 删除同步/异步双轨实现：去掉全部 `*_sync` 加载器、`pdf_multimodal_loader_sync`、`TaskQueue`、多线程 SSE 切片管线，上传改为单个异步生成器顺序处理（约 500 行 → 约 150 行），并顺带加入 MD5 查重（原 SSE 路径会重复入库）。
-- 去掉 `DatabaseSessionManager` + `SessionManagerProxy`（用 `sm.session_manager` 从代理对象取全局单例的晦涩写法），改为 `session_store.py` 普通函数 + 直接 `select()`，不再用 `db.run_sync(lambda session: session.query(...))`。
-- `VectorStoreService` 双检锁单例改为 `get_vector_store()` 模块级懒加载；`DocumentProcessor` 拆成 `document_loader.py` + `text_splitter.py`；工厂类 4 个类 + ABC 合并为 3 个函数。
-- Agent 去掉 `AgentFactory` 类、`ContextVar` 全局上下文与未生效的 middleware 模块；改为 `build_tools(user_id, thinking_callback)` 闭包注入，删除约 250 行流式样板。
-- 全局异常处理器从 257 行 6 个精简为 3 个；删除死代码 `redis_decorator.py`、`agent_middleware.py`、废弃配置/提示词以及前端未使用的 7 个接口。
-- 配置文件生效修复：`redis_config.py` 改为读取 `.env` 的 `REDIS_HOST/PORT/DB`（原先硬编码 db=3）；限流开关改为每次请求读取环境变量（原先在模块导入期固化）。
-
-**功能缺陷修复**
-
-- Word 加载从 `TextLoader`（读 docx 二进制不可用）改为 python-docx 提取段落与表格；Markdown/PPTX 改为直接解析，去除对 nltk/unstructured 的隐式网络依赖。
-- 修复重排序 `find_model_path` 的未绑定变量问题。
-- 前端补齐 Vant 组件注册（Progress/ActionSheet/Loading/Radio 等）、SSE 上传 `error/validation` 事件处理、Pinia 持久化插件 v4 写法。
-- 补全头像上传后端接口（`/file/upload/`、`/file/avatars/{filename}`）及邮箱修改字段校验。
-
-**保留并作为核心卖点**：RAG 混合检索 + CrossEncoder 重排 + HyDE、Agent 工具调用与思考过程 SSE、多模态 PDF（提图 + pHash 去重 + 视觉模型批量描述）、会话记忆与会话管理、知识库 CRUD 与图片按页展示。
 
 ## License
 
